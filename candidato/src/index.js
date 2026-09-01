@@ -1,0 +1,73 @@
+/**
+ * TESTE TÉCNICO - Consumo de API (nível júnior)
+ *
+ * Leia o enunciado completo em ../README.md (raiz do projeto) antes de
+ * começar. Ele explica cada detalhe da API, incluindo pontos que fogem do
+ * "padrão" mais comum.
+ *
+ * Preencha a BASE_URL abaixo com a URL que você recebeu.
+ */
+
+const BASE_URL = "https://testejuniorsupper.vercel.app/";
+
+const EMAIL = "junior@teste.com";
+const PASSWORD = "teste123";
+
+/**
+ * 1) Faz login e retorna { token, expiresAt } — guarde também quando o
+ *    token expira, para saber quando renovar.
+ */
+async function login() {
+  // TODO: implemente
+}
+
+/**
+ * 2) Busca todas as páginas de produtos de uma categoria, seguindo o
+ *    "nextCursor" retornado pela API até ele vir null, e retorna um array
+ *    único com todos os produtos encontrados.
+ */
+async function fetchAllProductsByCategory(token, category) {
+  // TODO: implemente
+}
+
+/**
+ * 3) Cria um pedido de 1 unidade do produto informado.
+ *    Retorne algo como { success: true/false, productId, message? }
+ *    baseado na resposta real da API (lembre-se: sucesso/falha não é só
+ *    o status HTTP).
+ */
+async function createOrder(token, productId) {
+  // TODO: implemente
+}
+
+/**
+ * Função principal: orquestra o fluxo completo.
+ */
+async function main() {
+  const token = await login();
+  console.log("Login OK.");
+
+  const products = await fetchAllProductsByCategory(token, "eletronicos");
+  console.log(`Produtos encontrados na categoria "eletronicos": ${products.length}`);
+
+  let sucesso = 0;
+  let semEstoque = 0;
+
+  for (const product of products) {
+    const result = await createOrder(token, product.id);
+    if (result.success) {
+      sucesso++;
+    } else {
+      semEstoque++;
+    }
+  }
+
+  console.log(`Pedidos criados com sucesso: ${sucesso}`);
+  console.log(`Pedidos sem estoque: ${semEstoque}`);
+}
+
+main().catch((err) => {
+  console.error("Erro ao executar o fluxo:", err.message);
+});
+
+module.exports = { login, fetchAllProductsByCategory, createOrder };
