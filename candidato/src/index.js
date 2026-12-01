@@ -87,7 +87,6 @@ async function requisicao(token, metodo, rota, opcoes = {}) {
  *    único com todos os produtos encontrados.
  */
 async function fetchAllProductsByCategory(token, category) {
-  // TODO: implemente
   const produtos = [];//array para armazenar todos os produtos encontrados
   let cursor = null;//variável para armazenar o cursor da próxima página de produtos
   do {
@@ -111,7 +110,6 @@ async function fetchAllProductsByCategory(token, category) {
  *    o status HTTP).
  */
 async function createOrder(token, productId) {//função para criar um pedido de 1 unidade do produto informado
-  //TODO: implemente
   const resposta = await requisicao(token, "post", `/api/orders`, {//fazendo uma requisição POST para a rota de pedidos da API, passando o token no header e o id do produto como corpo da requisição
     data: {
       productId: productId,
