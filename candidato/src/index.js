@@ -41,16 +41,24 @@ async function login() {
  */
 async function fetchAllProductsByCategory(token, category) {
   // TODO: implemente
+  const produtos = [];//array para armazenar todos os produtos encontrados
+  let cursor = null;//variável para armazenar o cursor da próxima página de produtos
+  do {
   const resposta = await axios.get(`${BASE_URL}/api/products`, {
     headers: {
       Authorization: `Token ${token.token}`,
       "X-Client-version": "1.0"
     },
     params: {
-      category: category
+      category: category,
+      cursor: cursor
     }
   });//fazendo uma requisição GET para a rota de produtos da API, passando o token no header e a categoria como parâmetro da requisição
-  return resposta.data.results;//retornando o array de produtos encontrados na categoria
+  produtos.push(...resposta.data.results);//adicionando os produtos encontrados na página atual ao array de produtos
+  cursor = resposta.data.nextCursor;//atualizando o cursor para a próxima página de produtos
+  } while (cursor !== null);//enquanto houver uma próxima página de produtos, continue fazendo requisições
+  
+  return produtos;//retornando o array de produtos encontrados na categoria
 }
 
 /**
