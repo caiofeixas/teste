@@ -8,6 +8,8 @@
  * Preencha a BASE_URL abaixo com a URL que você recebeu.
  */
 
+const axios = require("axios");// adicionando a biblioteca axios para fazer requisições HTTP
+
 const BASE_URL = "https://testejuniorsupper.vercel.app/";
 
 const EMAIL = "junior@teste.com";
@@ -18,7 +20,11 @@ const PASSWORD = "teste123";
  *    token expira, para saber quando renovar.
  */
 async function login() {
-  // TODO: implemente
+  const resposta = await axios.post(`${BASE_URL}/api/auth/login`, {
+    email: EMAIL,
+    senha: PASSWORD
+  });
+  
 }
 
 /**
