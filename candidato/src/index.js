@@ -67,8 +67,23 @@ async function fetchAllProductsByCategory(token, category) {
  *    baseado na resposta real da API (lembre-se: sucesso/falha não é só
  *    o status HTTP).
  */
-async function createOrder(token, productId) {
-  // TODO: implemente
+async function createOrder(token, productId) {//função para criar um pedido de 1 unidade do produto informado
+  //TODO: implemente
+  const resposta = await axios.post(`${BASE_URL}/api/orders`, {
+    productId: productId,
+    quantity: 1
+  }, {
+    headers: {
+      Authorization: `Token ${token.token}`,
+      "X-Client-Version": "1.0"
+    }
+  });
+
+  return {
+    success: resposta.data.success,
+    productId: productId,
+    message: resposta.data.message
+  };
 }
 
 /**
@@ -80,6 +95,8 @@ async function main() {
   
   const products = await fetchAllProductsByCategory(token, "eletronicos");
   console.log(`Produtos encontrados na categoria "eletronicos": ${products.length}`);
+  const pedido = await createOrder(token, products[0].id);
+  console.log(pedido);
 
   return;
 
