@@ -10,7 +10,7 @@
 
 const axios = require("axios");// adicionando a biblioteca axios para fazer requisições HTTP
 
-const BASE_URL = "https://testejuniorsupper.vercel.app/";
+const BASE_URL = "https://testejuniorsupper.vercel.app";
 
 const EMAIL = "junior@teste.com";
 const PASSWORD = "teste123";
@@ -33,7 +33,44 @@ async function login() {
 };//retornando o token e a data de expiração do token em milissegundos
 
 }
+function esperar(segundos) {//função para esperar um determinado número de segundos antes de continuar a execução do código
+  return new Promise(resolve => setTimeout(resolve, segundos * 1000));//retornando uma Promise que será resolvida após o tempo especificado
+}
+// Função auxiliar para fazer requisições à API, tratando o caso de limite de requisições (HTTP 429).
+async function requisicao(token, metodo, rota, opcoes = {}) {
+  let tentativas = 0;
 
+  while (true) {//loop infinito para tentar fazer a requisição até que seja bem-sucedida ou que o limite de tentativas seja atingido
+    try {
+      return await axios({
+        method: metodo,
+        url: `${BASE_URL}${rota}`,
+        ...opcoes,
+        headers: {
+          Authorization: `Token ${token.token}`,
+          "X-Client-Version": "1.0"
+        }
+      });
+
+    } catch (erro) {
+      if (erro.response?.status === 429 && tentativas < 10) {
+        tentativas++;
+
+        const segundos = Number(erro.response.headers["retry-after"]);
+
+        if (!Number.isFinite(segundos) || segundos < 0) {
+          throw erro;
+        }
+
+        console.log(`Limite atingido. Aguardando ${segundos} segundos.`);
+        await esperar(segundos);
+
+      } else {
+        throw erro;
+      }
+    }
+  }
+}
 /**
  * 2) Busca todas as páginas de produtos de uma categoria, seguindo o
  *    "nextCursor" retornado pela API até ele vir null, e retorna um array
@@ -44,11 +81,7 @@ async function fetchAllProductsByCategory(token, category) {
   const produtos = [];//array para armazenar todos os produtos encontrados
   let cursor = null;//variável para armazenar o cursor da próxima página de produtos
   do {
-  const resposta = await axios.get(`${BASE_URL}/api/products`, {
-    headers: {
-      Authorization: `Token ${token.token}`,
-      "X-Client-version": "1.0"
-    },
+  const resposta = await requisicao(token, "get", `/api/products`, {
     params: {
       category: category,
       cursor: cursor
@@ -69,17 +102,14 @@ async function fetchAllProductsByCategory(token, category) {
  */
 async function createOrder(token, productId) {//função para criar um pedido de 1 unidade do produto informado
   //TODO: implemente
-  const resposta = await axios.post(`${BASE_URL}/api/orders`, {
+  const resposta = await requisicao(token, "post", `/api/orders`, {//fazendo uma requisição POST para a rota de pedidos da API, passando o token no header e o id do produto como corpo da requisição
+  data: {
     productId: productId,
     quantity: 1
-  }, {
-    headers: {
-      Authorization: `Token ${token.token}`,
-      "X-Client-Version": "1.0"
-    }
+  }
   });
 
-  return {
+  return {//retornando um objeto com o sucesso da operação, o id do produto e a mensagem retornada pela API
     success: resposta.data.success,
     productId: productId,
     message: resposta.data.message
@@ -95,8 +125,9 @@ async function main() {
   
   const products = await fetchAllProductsByCategory(token, "eletronicos");
   console.log(`Produtos encontrados na categoria "eletronicos": ${products.length}`);
-  const pedido = await createOrder(token, products[0].id);
-  console.log(pedido);
+  for (let i = 0; i < 6; i++) {
+  await fetchAllProductsByCategory(token, "eletronicos");
+}
 
   return;
 
