@@ -30,7 +30,7 @@ async function login() {
   return {
     token: dados.accessToken,
     expiresAt: Date.now() + dados.expiresIn * 1000
-};//retornando o token e a data de expiração do token em milissegundos
+  };//retornando o token e a data de expiração do token em milissegundos
 
 }
 function esperar(segundos) {//função para esperar um determinado número de segundos antes de continuar a execução do código
@@ -43,9 +43,9 @@ async function requisicao(token, metodo, rota, opcoes = {}) {
 
   while (true) {//loop infinito para tentar fazer a requisição até que seja bem-sucedida ou que o limite de tentativas seja atingido
     if (Date.now() >= token.expiresAt) {//verificando se o token expirou
-  Object.assign(token, await login());
-  console.log("Token renovado.");
-}
+      Object.assign(token, await login());
+      console.log("Token renovado.");
+    }
     try {
       return await axios({
         method: metodo,
@@ -59,10 +59,10 @@ async function requisicao(token, metodo, rota, opcoes = {}) {
 
     } catch (erro) {//tratando o erro caso a requisição falhe
       if (erro.response?.status === 401 && !renovou) {//verificando se o erro é de autenticação e se o token já foi renovado
-      renovou = true;
-      Object.assign(token, await login());
-      continue;
-}
+        renovou = true;
+        Object.assign(token, await login());
+        continue;
+      }
       if (erro.response?.status === 429 && tentativas < 10) {//verificando se o erro é de limite de requisições e se o número de tentativas ainda não atingiu o limite
         tentativas++;
 
@@ -91,16 +91,16 @@ async function fetchAllProductsByCategory(token, category) {
   const produtos = [];//array para armazenar todos os produtos encontrados
   let cursor = null;//variável para armazenar o cursor da próxima página de produtos
   do {
-  const resposta = await requisicao(token, "get", `/api/products`, {
-    params: {
-      category: category,
-      cursor: cursor
-    }
-  });//fazendo uma requisição GET para a rota de produtos da API, passando o token no header e a categoria como parâmetro da requisição
-  produtos.push(...resposta.data.results);//adicionando os produtos encontrados na página atual ao array de produtos
-  cursor = resposta.data.nextCursor;//atualizando o cursor para a próxima página de produtos
+    const resposta = await requisicao(token, "get", `/api/products`, {
+      params: {
+        category: category,
+        cursor: cursor
+      }
+    });//fazendo uma requisição GET para a rota de produtos da API, passando o token no header e a categoria como parâmetro da requisição
+    produtos.push(...resposta.data.results);//adicionando os produtos encontrados na página atual ao array de produtos
+    cursor = resposta.data.nextCursor;//atualizando o cursor para a próxima página de produtos
   } while (cursor !== null);//enquanto houver uma próxima página de produtos, continue fazendo requisições
-  
+
   return produtos;//retornando o array de produtos encontrados na categoria
 }
 
@@ -113,17 +113,31 @@ async function fetchAllProductsByCategory(token, category) {
 async function createOrder(token, productId) {//função para criar um pedido de 1 unidade do produto informado
   //TODO: implemente
   const resposta = await requisicao(token, "post", `/api/orders`, {//fazendo uma requisição POST para a rota de pedidos da API, passando o token no header e o id do produto como corpo da requisição
-  data: {
-    productId: productId,
-    quantity: 1
-  }
+    data: {
+      productId: productId,
+      quantity: 1
+    }
   });
 
-  return {//retornando um objeto com o sucesso da operação, o id do produto e a mensagem retornada pela API
-    success: resposta.data.success,
-    productId: productId,
-    message: resposta.data.message
-  };
+  const dados = resposta.data;//armazenando a resposta da API em uma variável
+
+  if (dados.success === true) {//verificando se a resposta da API indica sucesso na criação do pedido
+    return {
+      success: true,
+      productId: productId
+    };
+  }
+
+  if (dados.success === false && dados.error === "insufficient_stock") {//verificando se a resposta da API indica falha na criação do pedido devido à falta de estoque
+    return {
+      success: false,
+      productId: productId,
+      message: dados.message
+    };
+  }
+
+  throw new Error("Erro inesperado ao criar pedido.");
+
 }
 
 /**
@@ -132,30 +146,34 @@ async function createOrder(token, productId) {//função para criar um pedido de
 async function main() {
   const token = await login();
   console.log("Login OK.");
-  
+
   const products = await fetchAllProductsByCategory(token, "eletronicos");
+
   console.log(`Produtos encontrados na categoria "eletronicos": ${products.length}`);
-  token.expiresAt = Date.now() - 1000;
-
-  await fetchAllProductsByCategory(token, "eletronicos");
-
-
-  return;
 
   let sucesso = 0;
   let semEstoque = 0;
+  let outrosErros = 0;
 
   for (const product of products) {
-    const result = await createOrder(token, product.id);
-    if (result.success) {
-      sucesso++;
-    } else {
-      semEstoque++;
+    try {
+      const result = await createOrder(token, product.id);
+
+      if (result.success) {
+        sucesso++;
+      } else {
+        semEstoque++;
+      }
+
+    } catch (erro) {
+      outrosErros++;
+      console.error(`Erro no produto ${product.id}: ${erro.message}`);
     }
   }
 
   console.log(`Pedidos criados com sucesso: ${sucesso}`);
   console.log(`Pedidos sem estoque: ${semEstoque}`);
+  console.log(`Pedidos com outros erros: ${outrosErros}`);
 }
 
 main().catch((err) => {
