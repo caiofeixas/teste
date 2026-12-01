@@ -41,6 +41,16 @@ async function login() {
  */
 async function fetchAllProductsByCategory(token, category) {
   // TODO: implemente
+  const resposta = await axios.get(`${BASE_URL}/api/products`, {
+    headers: {
+      Authorization: `Token ${token.token}`,
+      "X-Client-version": "1.0"
+    },
+    params: {
+      category: category
+    }
+  });//fazendo uma requisição GET para a rota de produtos da API, passando o token no header e a categoria como parâmetro da requisição
+  return resposta.data.results;//retornando o array de produtos encontrados na categoria
 }
 
 /**
@@ -59,11 +69,11 @@ async function createOrder(token, productId) {
 async function main() {
   const token = await login();
   console.log("Login OK.");
-  console.log("Expiração:", new Date(token.expiresAt));
-  return;
-
+  
   const products = await fetchAllProductsByCategory(token, "eletronicos");
   console.log(`Produtos encontrados na categoria "eletronicos": ${products.length}`);
+
+  return;
 
   let sucesso = 0;
   let semEstoque = 0;
