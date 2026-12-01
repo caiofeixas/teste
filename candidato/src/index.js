@@ -22,9 +22,16 @@ const PASSWORD = "teste123";
 async function login() {
   const resposta = await axios.post(`${BASE_URL}/api/auth/login`, {
     email: EMAIL,
-    senha: PASSWORD
-  });
-  
+    password: PASSWORD
+  });//fazendo uma requisição POST para a rota de login da API, passando o email e senha como corpo da requisição
+
+  const dados = resposta.data;
+
+  return {
+    token: dados.accessToken,
+    expiresAt: Date.now() + dados.expiresIn * 1000
+};//retornando o token e a data de expiração do token em milissegundos
+
 }
 
 /**
@@ -52,6 +59,8 @@ async function createOrder(token, productId) {
 async function main() {
   const token = await login();
   console.log("Login OK.");
+  console.log("Expiração:", new Date(token.expiresAt));
+  return;
 
   const products = await fetchAllProductsByCategory(token, "eletronicos");
   console.log(`Produtos encontrados na categoria "eletronicos": ${products.length}`);
