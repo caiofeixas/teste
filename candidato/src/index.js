@@ -39,8 +39,13 @@ function esperar(segundos) {//função para esperar um determinado número de se
 // Função auxiliar para fazer requisições à API, tratando o caso de limite de requisições (HTTP 429).
 async function requisicao(token, metodo, rota, opcoes = {}) {
   let tentativas = 0;
+  let renovou = false;
 
   while (true) {//loop infinito para tentar fazer a requisição até que seja bem-sucedida ou que o limite de tentativas seja atingido
+    if (Date.now() >= token.expiresAt) {//verificando se o token expirou
+  Object.assign(token, await login());
+  console.log("Token renovado.");
+}
     try {
       return await axios({
         method: metodo,
@@ -52,8 +57,13 @@ async function requisicao(token, metodo, rota, opcoes = {}) {
         }
       });
 
-    } catch (erro) {
-      if (erro.response?.status === 429 && tentativas < 10) {
+    } catch (erro) {//tratando o erro caso a requisição falhe
+      if (erro.response?.status === 401 && !renovou) {//verificando se o erro é de autenticação e se o token já foi renovado
+      renovou = true;
+      Object.assign(token, await login());
+      continue;
+}
+      if (erro.response?.status === 429 && tentativas < 10) {//verificando se o erro é de limite de requisições e se o número de tentativas ainda não atingiu o limite
         tentativas++;
 
         const segundos = Number(erro.response.headers["retry-after"]);
@@ -125,9 +135,10 @@ async function main() {
   
   const products = await fetchAllProductsByCategory(token, "eletronicos");
   console.log(`Produtos encontrados na categoria "eletronicos": ${products.length}`);
-  for (let i = 0; i < 6; i++) {
+  token.expiresAt = Date.now() - 1000;
+
   await fetchAllProductsByCategory(token, "eletronicos");
-}
+
 
   return;
 
